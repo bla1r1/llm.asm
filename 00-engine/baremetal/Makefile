@@ -24,7 +24,7 @@ USB_OUT ?= build/llm-asm-$(TARGET)-usb.img
 NVIDIA ?= build/open-gpu-kernel-modules-610.43.02
 NVPROBE := build/nvprobe
 
-.PHONY: all qwen35-efi iso usb-img media boot verify test-net clean fuzz fuzz-replay nvprobe nvprobe-audit bmnet bmnet-test netprobe netprobe-test bmload test-bmload bmload-test bmb-media bmb-blobs-test bmb bmb-audit bmb-audit-all bmb-sim-m1 bmb-sim-m2 ehsim ehsim-test m3blob m3sim m3hw m3hw-audit m5blob m5sim m5sim-test m5hw m5hw-audit nv23-m1 nv23-m1-audit nv23-m1-native-test nv23-m1-sim nv23-m2 nv23-m2-audit nv23-m2-native-test nv23-m2-sim nv23-m3 nv23-m3-audit nv23-m3-native-test nv23-m3-sim
+.PHONY: all qwen35-efi iso usb-img media boot verify test-net clean fuzz fuzz-replay nvprobe nvprobe-audit bmnet bmnet-test netprobe netprobe-test bmload test-bmload bmload-test bmb-media bmb-blobs-test bmb bmb-audit bmb-audit-all bmb-sim-m1 bmb-sim-m2 ehsim ehsim-test m3blob m3sim m3hw m3hw-audit m5blob m5sim m5sim-test m5hw m5hw-audit nv23-m1 nv23-m1-audit nv23-m1-native-test nv23-m1-sim nv23-m2 nv23-m2-audit nv23-m2-native-test nv23-m2-sim nv23-m3 nv23-m3-audit nv23-m3-native-test nv23-m3-sim nv23-m4 nv23-m4-audit nv23-m4-native-test nv23-m4-sim
 
 NET_DEPS := $(wildcard hal/*.inc drivers/net_*/*.inc drivers/usb_xhci/*.inc net/*.inc)
 
@@ -814,3 +814,34 @@ nv23-m3-native-test: build/libnv23_m3_test.so tests/test_nv23_m3.py
 
 nv23-m3-sim:
 	python3 tests/nv23_m3_sim_suite.py --jobs $(NV23_SIM_JOBS)
+
+# AMD Navi 23 bare-metal M4: hal/gpu_ops.inc + SMU v11.0.8 + 4-stage RDNA2 smoke-test
+NV23_M4_DEFS ?=
+NV23_M4_TAG ?=
+NV23_M4_OUT := build/nv23-m4$(NV23_M4_TAG)
+NV23_M4_SRC := drivers/amd_navi23/navi23_m4.asm $(wildcard drivers/amd_navi23/*.inc) efi_header.inc hal/gpu_ops.inc ../kernels/gfx1032/rdna2.inc ../kernels/gfx1032/rmsnorm_kernel.inc ../kernels/gfx1032/gemv_q8_kernel.inc ../kernels/gfx1032/swiglu_kernel.inc ../kernels/gfx1032/argmax_kernel.inc
+
+nv23-m4: $(NV23_M4_OUT)/boot.iso $(NV23_M4_OUT)/boot.img
+
+.PHONY: $(NV23_M4_OUT)/nasm.flags.force
+$(NV23_M4_OUT)/nasm.flags: $(NV23_M4_OUT)/nasm.flags.force
+	mkdir -p $(NV23_M4_OUT)
+	@printf '%s\n' '$(NV23_M4_DEFS)' > $@.tmp
+	@cmp -s $@ $@.tmp 2>/dev/null && rm -f $@.tmp || mv -f $@.tmp $@
+
+$(NV23_M4_OUT)/BOOTX64.EFI: $(NV23_M4_SRC) $(NV23_M4_OUT)/nasm.flags
+	mkdir -p $(@D)
+	nasm -Wall -Werror -w-unknown-warning $(EFI_RELOC_FLAGS) $(NV23_M4_DEFS) -f bin $< -o $@
+
+nv23-m4-audit: build/nv23-m4/BOOTX64.EFI
+	python3 tests/nv23_m4_audit.py build/nv23-m4/BOOTX64.EFI
+
+build/libnv23_m4_test.so: tests/native_nv23_m4.asm drivers/amd_navi23/navi23_regs.inc drivers/amd_navi23/navi23_m2_regs.inc drivers/amd_navi23/navi23_m3_regs.inc drivers/amd_navi23/navi23_m4_regs.inc drivers/amd_navi23/navi23_mec.inc drivers/amd_navi23/navi23_smu.inc drivers/amd_navi23/navi23_hal.inc | build
+	nasm -Wall -Werror -f elf64 -I. $< -o build/native_nv23_m4.o
+	ld -shared -Bsymbolic -z noexecstack -o $@ build/native_nv23_m4.o
+
+nv23-m4-native-test: build/libnv23_m4_test.so tests/test_nv23_m4.py
+	python3 tests/test_nv23_m4.py build/libnv23_m4_test.so
+
+nv23-m4-sim:
+	python3 tests/nv23_m4_sim_suite.py --jobs $(NV23_SIM_JOBS)
