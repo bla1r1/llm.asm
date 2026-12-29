@@ -103,7 +103,9 @@ entry:
     mov rax,[rdi+8]
     call efi_call
     checked
-%ifdef QWEN35_ENGINE
+%ifdef GPU_TARGET_NAVI23
+    call load_nv23_payloads
+%elifdef QWEN35_ENGINE
     call load_qwen35_payloads
 %elifdef GPU_TARGET_POLARIS
     ; Polaris M2 needs no ESP payloads: RLC/MEC microcode is linked into the image.
@@ -261,6 +263,8 @@ entry:
     lea rcx,[pol_sys_pa]
     boot_call 40
     checked
+%elifdef GPU_TARGET_NAVI23
+    call nv23_fixup_bar_lengths
 %endif
     ; Allocate the xHCI keyboard DMA block below 4 GiB (best-effort)
     mov eax,0xfffff000
@@ -618,6 +622,14 @@ check_model:
 %include "drivers/nvidia_ga10x/gmmu_v2.asm"
 %ifdef GPU_TARGET_POLARIS
 %include "drivers/amd_polaris10/polaris_m2.inc"
+%elifdef GPU_TARGET_NAVI23
+%include "ui/tui_hud.inc"
+%include "os/chat_families.inc"
+%include "os/tiny_c.inc"
+%include "os/app_fs.inc"
+%include "os/wm_split.inc"
+%include "os/agent_harness.inc"
+%include "drivers/amd_navi23/navi23_os.inc"
 %else
 %include "drivers/nvidia_ga10x/ga10x_probe.inc"
 %include "drivers/nvidia_ga10x/ga10x_m1.inc"
@@ -645,11 +657,15 @@ data_page:
 align 8,db 0
 manifest:
 %ifndef GPU_TARGET_POLARIS
+%ifndef GPU_TARGET_NAVI23
 %include "build/manifest.inc"
+%endif
 %endif
 %include "data.inc"
 %ifndef GPU_TARGET_POLARIS
+%ifndef GPU_TARGET_NAVI23
 %include "build/ga102_blobs.inc"
+%endif
 %endif
 align 512, db 0
 data_end:

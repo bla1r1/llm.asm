@@ -285,6 +285,9 @@ k_m2_exp:   db ` exp=`,0
 %ifdef GPU_TARGET_POLARIS
 %include "drivers/amd_polaris10/pci_ids.inc"
 %include "drivers/amd_polaris10/polaris_data.inc"
+%elifdef GPU_TARGET_NAVI23
+%include "drivers/amd_navi23/pci_ids.inc"
+%include "drivers/amd_navi23/navi23_os_data.inc"
 %elifdef GPU_TARGET_AD10X
 %include "drivers/nvidia_ad10x/pci_ids.inc"
 %else
@@ -340,7 +343,11 @@ k_tui_badge:   db `BARE-METAL OS`,0
 k_tui_m35b:    db `MODEL: Qwen3.5-35B-A3B Q4_K_M  |  40L  256-MoE  DeltaNet`,0
 k_tui_m36b:    db `MODEL: Qwen3.6-35B-A3B Q4_K_M  |  40L  256-MoE  DeltaNet`,0
 k_tui_m08b:    db `MODEL: Qwen3.5-0.8B Q8_0  |  24L  Dense  DeltaNet`,0
+%ifdef GPU_TARGET_NAVI23
+k_tui_sub:     db `ZERO LINUX * ZERO amdgpu * ZERO ROCm * ZERO C * `, GPU_SM, ` RDNA2`,0
+%else
 k_tui_sub:     db `ZERO LINUX * ZERO nvidia.ko * ZERO CUDA * ZERO C * `, GPU_SM, ` SASS`,0
+%endif
 k_tui_chat35:  db ` CHAT :: Qwen3.5-35B-A3B `,0
 k_tui_chat36:  db ` CHAT :: Qwen3.6-35B-A3B `,0
 k_tui_chat08:  db ` CHAT :: Qwen3.5-0.8B `,0
@@ -351,13 +358,21 @@ k_st_prefill:  db `PREFILLING`,0
 k_st_decode:   db `INFERRING `,0
 k_hud_c1:      db ` GPU 0 :: `, GPU_CARD, ` `, GPU_CHIP, ` `,0
 k_hud_c2:      db ` GPU COMPUTE UTIL (NVTOP) `,0
+%ifdef GPU_TARGET_NAVI23
+k_hud_c3:      db ` GDDR6 MEMORY (8 GB) `,0
+%else
 k_hud_c3:      db ` GDDR6X MEMORY (24 GB) `,0
+%endif
 k_hud_c4:      db ` INFERENCE & CONTEXT `,0
 k_hud_c5:      db ` RING-0 RUNTIME `,0
 k_hud_pcie:    db `PCIe : Gen`,0
 k_hud_x:       db ` x`,0
 k_hud_devid:   db `ID: 10DE:2204`,0
+%ifdef GPU_TARGET_NAVI23
+k_hud_arch:    db `ARCH : `, GPU_ARCH, ` `, GPU_SM, ` | PSP v11`,0
+%else
 k_hud_arch:    db `ARCH : `, GPU_ARCH, ` `, GPU_SM, ` | GSP R610`,0
+%endif
 k_hud_pstat:   db `PSTAT: P`,0
 k_hud_boost:   db `(BOOST 2X | 350W)`,0
 k_hud_temp:    db `TEMP : `,0
@@ -370,8 +385,13 @@ k_ax_50:       db ` 50`,0
 k_ax_0:        db `  0`,0
 k_ax_250:      db `250`,0
 k_ax_125:      db `125`,0
+%ifdef GPU_TARGET_NAVI23
+k_hud_gr_idle: db `GR: IDLE     |  `, GPU_COMPUTE, ` `, GPU_SM, ` RDNA2 `,0
+k_hud_gr_busy: db `GR: ACTIVE   |  PM4 RDNA2 GRAPH    `,0
+%else
 k_hud_gr_idle: db `GR: IDLE     |  `, GPU_COMPUTE, ` `, GPU_SM, ` SASS  `,0
 k_hud_gr_busy: db `GR: ACTIVE   |  QMD TENSOR GRAPH  `,0
+%endif
 k_hud_vram:    db `VRAM `,0
 k_hud_used:    db `USED : `,0
 k_hud_slash:   db `/ `,0
@@ -391,14 +411,22 @@ k_hud_turns:   db `tok  | TURNS:`,0
 k_hud_host:    db `HOST : x86-64 Ring0 (ZERO OS)`,0
 k_hud_uptm:    db `UPTM : `,0
 k_hud_64k:     db `| 64K NATIVE`,0
+%ifdef GPU_TARGET_NAVI23
+k_hud_kvarch:  db `KV   : Dense FP32 GQA KV Cache`,0
+%else
 k_hud_kvarch:  db `KV   : 10L FP16 + 30L DeltaNet`,0
+%endif
 k_hud_io:      db `I/O  : 1280x800 GOP + COM1/PS2`,0
 k_tui_foot_l:  db `llm.asm  |  Zero-Linux Bare-Metal `, GPU_CARD, ` Inference OS`,0
 k_tui_foot_r:  db `/clear /think /stats /net /help /reboot /shutdown`,0
 %include "os/os_data.inc"
 align 256, db 0
 q35_engine_bin:
+%ifdef GPU_TARGET_NAVI23
+    incbin "nv23_dense/build/nv23_dense_bm.bin"
+%else
     incbin "qwen35/build/qwen35_bm.bin"
+%endif
 q35_engine_bin_end:
 Q35_ENGINE_BIN_SIZE equ (q35_engine_bin_end - q35_engine_bin)
 %else

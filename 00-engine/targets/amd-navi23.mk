@@ -2,8 +2,9 @@
 # Target SKUs: RX 6600/6600 XT/6600M (73FF), RX 6650 XT/6600S (73EF),
 #   PRO W6600 (73E3), Radeon PRO Navi 23 (73E0, 73E1).
 #   Hardware verified on 73FF (RX 6600) only.
-# Status: BARE-METAL M1-M4 BRING-UP (UEFI): IP_DISCOVERY, PSP v11.0.12 + GPUVM,
-#   SDMA v5.2 + GFX10.3 MEC/HQD, hal/gpu_ops.inc + SMU v11.0.8 + 4-stage RDNA2 smoke-test.
+# Status: BARE-METAL M1-M5 BRING-UP (UEFI): IP_DISCOVERY, PSP v11.0.12 + GPUVM,
+#   SDMA v5.2 + GFX10.3 MEC/HQD, hal/gpu_ops.inc + SMU v11.0.8, and full
+#   post-ExitBootServices OS UI + dense Qwen3 GGUF engine (nv23-os-efi).
 #   Linux-static gfx1032 engine and RDNA2 kernels live in 00-engine/kernels/gfx1032/.
 # Notes:
 #   - M1-M4 stay in UEFI Boot Services (zero ExitBootServices) with dual-disassembler

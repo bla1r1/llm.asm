@@ -15,6 +15,12 @@
 ;     NBIO doorbell aperture disable.
 ; ============================================================================
 
+%ifnmacro NV23_STALL_US
+%macro NV23_STALL_US 0
+    boot_call BS_STALL
+%endmacro
+%endif
+
 %macro GC_WR32 2
     mov edi,NV23_SLOT_GC
     xor esi,esi
@@ -161,7 +167,7 @@ nv23_mec0_bringup:
     ; 2. Unhalt MEC + 50 us settle stall (gfx_v10_0_cp_compute_enable)
     GC_WR32_CHK GC_CP_MEC_CNTL_OFF, 0
     mov edi,50
-    boot_call BS_STALL
+    NV23_STALL_US
 
     ; 3. Populate 2 KiB v10_compute_mqd at DMA_OFF_MEC_MQD
     lea r13,[mqd_params]
@@ -298,7 +304,7 @@ poll_mec_fence:
     push rcx
     sub rsp,8
     mov edi,500
-    boot_call BS_STALL
+    NV23_STALL_US
     add rsp,8
     pop rcx
     dec ecx
@@ -333,7 +339,7 @@ nv23_engines_teardown:
     test eax,1
     jz .deq_done
     mov edi,100
-    boot_call BS_STALL
+    NV23_STALL_US
     dec r12d
     jnz .wait_deq
 .deq_done:

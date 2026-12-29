@@ -99,6 +99,17 @@ build/BOOTX64_QWEN35.EFI: loader.asm $(wildcard *.inc ui/*.inc $(DRV_DIR)/* driv
 
 qwen35-efi: build/BOOTX64_QWEN35.EFI
 
+nv23_dense/build/nv23_dense_bm.bin: build/nasm.flags.force nv23_dense/Makefile nv23_dense/bm_nv23_main.asm nv23_dense/bm_nv23_kfd.asm nv23_dense/bm_nv23_dense.ld \
+		../../shared/tokenizer.asm ../../shared/constants.inc gpu_strings.inc \
+		$(wildcard ../kernels/gfx1032/*.asm ../kernels/gfx1032/*.inc)
+	$(MAKE) -C nv23_dense TARGET_DEFINES="-DGPU_TARGET_NAVI23"
+
+build/BOOTX64_NAVI23.EFI: loader.asm $(wildcard *.inc ui/*.inc drivers/amd_navi23/*.inc drivers/nvidia_ga10x/*.asm tests/*.inc) $(NET_DEPS) $(OS_DEPS) nv23_dense/build/nv23_dense_bm.bin build/nasm.flags
+	nasm -Wall -Werror -w-unknown-warning $(EFI_RELOC_FLAGS) -DGPU_TARGET_NAVI23 -DQWEN35_ENGINE $(NASMFLAGS) -f bin $< -o $@
+
+.PHONY: nv23-os-efi
+nv23-os-efi: build/BOOTX64_NAVI23.EFI
+
 iso: build/BOOTX64_QWEN35.EFI
 	@if [ -z "$(GGUF)" ]; then echo "Usage: make iso GGUF=/path/to/model.gguf [PLE_GGUF=/path/to/ple.gguf] [TARGET=nvidia-ga10x] [ISO_OUT=out.iso]"; exit 1; fi
 	bash qwen35/pack_iso.sh "$(GGUF)" "$(ISO_OUT)" build/BOOTX64_QWEN35.EFI build/GSP.DAT "$(PLE_GGUF)"

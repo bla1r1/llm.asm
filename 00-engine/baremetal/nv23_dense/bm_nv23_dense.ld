@@ -1,0 +1,31 @@
+ENTRY(bm_nv23_entry)
+SECTIONS
+{
+    . = 0x400000;
+    .text : {
+        *(.text.entry)
+        *(.text .text.*)
+    }
+    . = ALIGN(256);
+    .rodata : {
+        *(.rodata .rodata.*)
+    }
+    . = ALIGN(64);
+    .data : {
+        *(.data .data.*)
+    }
+    . = ALIGN(64);
+    __bss_start = .;
+    .bss : {
+        *(.bss .bss.*)
+        *(COMMON)
+    }
+    . = ALIGN(4096);
+    __bss_end = .;
+    ASSERT(__bss_end <= 0x400000 + 40M, "NV23 dense payload exceeds loader arena")
+    /DISCARD/ : {
+        *(.comment)
+        *(.note.*)
+        *(.eh_frame*)
+    }
+}

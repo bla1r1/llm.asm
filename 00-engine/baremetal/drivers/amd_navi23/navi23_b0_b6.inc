@@ -67,6 +67,13 @@
 %define FW_MAX_SDMA                     65536       ; 64 KiB  (real 34 KiB)
 %define MAX_RLC_ITEMS                   16
 
+%ifnmacro NV23_STALL_US
+%macro NV23_STALL_US 0
+    boot_call BS_STALL
+%endmacro
+%endif
+
+%ifndef NV23_OS_MODE
 ; ----------------------------------------------------------------------------
 ; B0: Locate Navi 23 PCI display controller and validate BAR0/BAR5 (+ BAR2).
 ; ----------------------------------------------------------------------------
@@ -789,6 +796,7 @@ step_b4_dma_bm:
     add rsp,16
     pop rbx
     ret
+%endif                                  ; !NV23_OS_MODE (end B0..B4)
 
 ; ----------------------------------------------------------------------------
 ; B5: Build Context0 flat GART + Context1 4-level GFX10 GPUVM tables,
@@ -1207,7 +1215,7 @@ vmhub_flush_tlb:
     cmp eax,3
     je .ok
     mov edi,1000
-    boot_call BS_STALL
+    NV23_STALL_US
     dec ebx
     jnz .poll
 .tmo:
@@ -1487,7 +1495,7 @@ wait_rlc_autoload_complete:
 
 .wait_next:
     mov edi,1000
-    boot_call BS_STALL
+    NV23_STALL_US
     dec ebx
     jnz .poll
 .tmo:
@@ -1546,7 +1554,7 @@ psp_wait_c2p:
     cmp eax,r13d
     je .ok
     mov edi,1000
-    boot_call BS_STALL
+    NV23_STALL_US
     dec ebx
     jnz .lp
 .tmo:
@@ -1657,7 +1665,7 @@ psp_bl_load_sos:
 
     ; Hardware settle delay (20 ms, matching psp_v11_0_bootloader_load_sos)
     mov edi,20000
-    boot_call BS_STALL
+    NV23_STALL_US
 
     ; Poll C2PMSG_81 until nonzero (sOS sign of life)
     mov ebx,500
@@ -1671,7 +1679,7 @@ psp_bl_load_sos:
     test eax,eax
     jnz .ok
     mov edi,1000
-    boot_call BS_STALL
+    NV23_STALL_US
     dec ebx
     jnz .poll_sol
 .err:
@@ -1730,7 +1738,7 @@ psp_ring_create:
 
     ; Hardware settle delay (20 ms, matching psp_v11_0_ring_create)
     mov edi,20000
-    boot_call BS_STALL
+    NV23_STALL_US
 
     mov edi,regMP0_SMN_C2PMSG_64
     mov esi,PSP_MBOX_RESP_FLAG
@@ -1793,7 +1801,7 @@ psp_submit_cmd:
     cmp eax,r13d
     je .fence_ok
     mov edi,1000
-    boot_call BS_STALL
+    NV23_STALL_US
     dec ebx
     jnz .poll_fence
     jmp .err
@@ -1895,6 +1903,7 @@ psp_load_item_list:
     mov byte [psp_ring_up],0
 
 %%bm_off:
+%ifndef NV23_OS_MODE
     cmp byte [bm_enabled],0
     je %%unmap
     mov rdi,[pci_io]
@@ -1927,6 +1936,7 @@ psp_load_item_list:
     call efi_call
     mov byte [dma_alloced],0
 %%done:
+%endif
 %endmacro
 
 ; ----------------------------------------------------------------------------
@@ -1972,6 +1982,7 @@ vmhub_mm_regs:
     dw regMMVM_CONTEXT0_CNTL, regMMVM_CONTEXT1_CNTL
     dw regMMVM_INVALIDATE_ENG0_RANGE_LO, regMMVM_INVALIDATE_ENG0_RANGE_HI
 
+%ifndef NV23_OS_MODE
 align 4, db 0
 pci_io_guid:
     dd 0x4cf5b200
@@ -2030,6 +2041,7 @@ k_b4_ok:        db 'B4 ok: DMA arena mapped, Bus Master enabled.',10,0
 k_fail_b4_alloc: db 'NV23 ',NV23_STAGE_STR,' FAIL step=B4 reason=dma_alloc',10,0
 k_fail_b4_map:  db 'NV23 ',NV23_STAGE_STR,' FAIL step=B4 reason=dma_map',10,0
 k_fail_b4_bm:   db 'NV23 ',NV23_STAGE_STR,' FAIL step=B4 reason=bus_master',10,0
+%endif
 
 k_b5_hdr:       db 'B5 GFXHUB v2.1 + MMHUB v2.0 GART and 4-level GPUVM',10,0
 k_b5_walk_ok:   db '  GPUVM 4-level walk verified (2M VRAM + 4K sysmem), pages=',0
@@ -2068,6 +2080,7 @@ k_nl:           db 10,0
 ; ----------------------------------------------------------------------------
 %macro NV23_B0_B6_BSS 0
 alignb 8
+%ifndef NV23_OS_MODE
 image_handle:   resq 1
 con_in:         resq 1
 con_out:        resq 1
@@ -2086,6 +2099,7 @@ rd_chunk:       resq 1
 bar_base:       resq 6
 bar_len:        resq 6
 bar_flags:      resq 6
+%endif
 vram_bytes:     resq 1
 disc_vram_off:  resq 1
 fb_mc_base:     resq 1
@@ -2132,8 +2146,10 @@ psp_ring_up:    resb 1
 tmr_up:         resb 1
 
 alignb 8
+%ifndef NV23_OS_MODE
 wide_buf:       resw WIDE_CHARS
 finfo_buf:      resb 256
+%endif
 disc_info:      resb NV23_DISC_INFO_SIZE
 vm_ctx:         resb NV23_VM_CTX_SIZE
 sos_info:       resb NV23_SOS_INFO_SIZE

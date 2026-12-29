@@ -243,9 +243,12 @@ nv23_mqd_init:
 
 ; ----------------------------------------------------------------------------
 ; nv23_pm4_emit_acquire_mem(rdi = dst_dw*) -> eax (8 dwords written)
-;   Emits GFX10.3 8-dword PACKET3_ACQUIRE_MEM full GCR cache flush/invalidate.
+; nv23_pm4_emit_acquire_mem_gcr(rdi = dst_dw*, esi = gcr_cntl) -> eax (8 dw)
+;   Emits GFX10.3 ACQUIRE_MEM (full-range, standard PACKET3 header).
 ; ----------------------------------------------------------------------------
 nv23_pm4_emit_acquire_mem:
+    mov esi,PM4_GCR_CNTL_FULL_FLUSH
+nv23_pm4_emit_acquire_mem_gcr:
     mov dword [rdi+0],PM4_PKT3(PM4_OP_ACQUIRE_MEM, 6)
     mov dword [rdi+4],0
     mov dword [rdi+8],0xffffffff
@@ -253,7 +256,7 @@ nv23_pm4_emit_acquire_mem:
     mov dword [rdi+16],0
     mov dword [rdi+20],0
     mov dword [rdi+24],0x0000000a
-    mov dword [rdi+28],PM4_GCR_CNTL_FULL_FLUSH
+    mov [rdi+28],esi
     mov eax,PM4_ACQUIRE_MEM_DW
     ret
 

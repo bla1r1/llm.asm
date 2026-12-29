@@ -477,3 +477,6 @@ ag_arg_find:        resb 4096
 reserve_align 4096
 ag_tmp_val:         resb 16384
 %endif
+%ifdef GPU_TARGET_NAVI23
+%include "drivers/amd_navi23/navi23_os_state.inc"
+%endif

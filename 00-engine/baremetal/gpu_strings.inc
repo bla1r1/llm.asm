@@ -16,6 +16,13 @@
 %define GPU_SM       'SM89'
 %define GPU_COMPUTE  '0xC9C0'
 %define GPU_PCI_ID   '10de:2684'
+%elifdef GPU_TARGET_NAVI23
+%define GPU_CARD     'RX 6600'
+%define GPU_CHIP     'Navi 23'
+%define GPU_ARCH     'RDNA2'
+%define GPU_SM       'gfx1032'
+%define GPU_COMPUTE  'MEC1'
+%define GPU_PCI_ID   '1002:73ff'
 %else
 %define GPU_CARD     'RTX 3090'
 %define GPU_CHIP     'GA102'

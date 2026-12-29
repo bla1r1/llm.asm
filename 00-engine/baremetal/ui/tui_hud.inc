@@ -818,6 +818,9 @@ tui_probe_hw_info:
     ret
 
 tui_query_temp:
+%ifdef GPU_TARGET_NAVI23
+    jmp nv23_read_temp_c
+%else
     push rbx
     push rdi
     push rcx
@@ -860,8 +863,13 @@ tui_query_temp:
     pop rdi
     pop rbx
     ret
+%endif
 
 tui_query_pstate:
+%ifdef GPU_TARGET_NAVI23
+    mov dword [hud_pstate_num],0
+    ret
+%else
     push rbx
     mov bl,[draw_enabled]
     mov byte [draw_enabled],0
@@ -883,6 +891,7 @@ tui_query_pstate:
 .done:
     pop rbx
     ret
+%endif
 
 tui_tick_uptime:
     push rdx
@@ -906,6 +915,28 @@ tui_push_gpu_sample:
     push rdx
     push rdi
     push rsi
+%ifdef GPU_TARGET_NAVI23
+    call nv23_read_temp_c
+    mov rcx,[hud_wait_tot]
+    test rcx,rcx
+    jz .nv23_idle
+    mov rax,[hud_wait_busy]
+    mov qword [hud_wait_tot],0
+    mov qword [hud_wait_busy],0
+    imul rax,100
+    xor edx,edx
+    div rcx
+    cmp eax,100
+    jbe .got_pct
+    mov eax,100
+    jmp .got_pct
+.nv23_idle:
+    xor eax,eax
+    cmp dword [q35_hud_metrics+HM_INFERRING],0
+    je .got_pct
+    mov eax,100
+    jmp .got_pct
+%endif
     mov rbx,[gpu_bar0]
     test rbx,rbx
     jz .no_t

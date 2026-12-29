@@ -1047,6 +1047,9 @@ report_payload:
 %ifdef GPU_TARGET_POLARIS
     ret                         ; microcode is linked in; no ESP payloads
 %endif
+%ifdef GPU_TARGET_NAVI23
+    ret                         ; no M0 MODEL.DAT/GSP.DAT payloads
+%endif
     lea r12,[payloads]
     mov r13d,2
 .loop:
@@ -1211,9 +1214,11 @@ guest_test:
     call nl
     int3
 %ifndef GPU_TARGET_POLARIS
+%ifndef GPU_TARGET_NAVI23
     call firmware_radix_test
     test eax,eax
     jz .bad
+%endif
 %endif
     call shared_selftest
     test eax,eax
@@ -1333,6 +1338,9 @@ show_help:
 ; reset register. The keyboard controller comes after them: on some boards its
 ; reset stops the CPU without restarting the machine. Last, a triple fault.
 reboot:
+%ifdef GPU_TARGET_NAVI23
+    call nv23_os_teardown
+%endif
     cli
     mov dx,[reset_port]
     test dx,dx
@@ -1362,6 +1370,9 @@ reboot:
     jnz .next
     ret
 poweroff:
+%ifdef GPU_TARGET_NAVI23
+    call nv23_os_teardown
+%endif
     cmp byte [have_s5],1
     jne .unsupported
     mov dx,[pm1a]
